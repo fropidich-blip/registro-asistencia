@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prueba de conexión</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; }
+    button { padding: 12px 20px; font-size: 16px; }
+    pre { background:#f2f2f2; padding: 12px; border-radius: 6px; white-space: pre-wrap; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <h2>Prueba de conexión con Apps Script</h2>
+  <p>Antes de reconstruir el lector de QR, confirma que este navegador puede leer datos del backend.</p>
+  <button onclick="probar()">Probar conexión</button>
+  <pre id="resultado">(sin probar todavía)</pre>
+
+  <script>
+    // PENDIENTE: reemplaza con tu URL real, terminada en /exec
+    const URL_APPS_SCRIPT = 'https://script.google.com/macros/s/AKfycbxDRwNvcZl1qiVHQVjeqzfkmk20HNQbyTWhZKGoko_4lvFgrdjtjGXuJtF2PXQurrM/exec';
+
+    function probar() {
+      document.getElementById('resultado').textContent = 'Probando...';
+      fetch(URL_APPS_SCRIPT + '?action=empleados')
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          document.getElementById('resultado').textContent = JSON.stringify(data, null, 2);
+        })
+        .catch(function (err) {
+          document.getElementById('resultado').textContent = 'ERROR: ' + err;
+        });
+    }
+  </script>
+</body>
+</html>

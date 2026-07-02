@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registro manual</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width:420px; margin:0 auto; padding:24px 16px; color:#222; }
+    label { display:block; margin-top:16px; font-weight:bold; }
+    select, textarea, button { width:100%; padding:10px; margin-top:6px; font-size:16px; box-sizing:border-box; }
+    button { margin-top:24px; background:#1a7a44; color:#fff; border:none; border-radius:6px; padding:14px; font-size:16px; cursor:pointer; }
+    #resultado { margin-top:20px; padding:14px; border-radius:6px; display:none; }
+    #resultado.ok { background:#d7f0e0; color:#155724; }
+    #resultado.error { background:#f7d7d7; color:#7a1a1a; }
+    p.aviso { color:#555; font-size:14px; }
+  </style>
+</head>
+<body>
+  <h2>Registro manual</h2>
+  <p class="aviso">Solo úsalo si llegaste directo a un evento o te fuiste directo a casa sin pasar por la oficina.</p>
+
+  <label for="empleado">Tu nombre</label>
+  <select id="empleado"><option>Cargando...</option></select>
+
+  <label for="motivo">Motivo</label>
+  <textarea id="motivo" rows="3" placeholder="Ej. Evento en plaza principal, salí directo a las 6pm"></textarea>
+
+  <button onclick="registrar()">Registrar</button>
+
+  <div id="resultado"></div>
+
+  <script>
+    // PENDIENTE: reemplaza con tu URL real de Apps Script, terminada en /exec
+    const URL_APPS_SCRIPT = 'https://script.google.com/macros/s/AKfycbxDRwNvcZl1qiVHQVjeqzfkmk20HNQbyTWhZKGoko_4lvFgrdjtjGXuJtF2PXQurrM/exec';
+
+    window.onload = function () {
+      fetch(URL_APPS_SCRIPT + '?action=empleados')
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          const sel = document.getElementById('empleado');
+          sel.innerHTML = '';
+          if (!data.ok) {
+            sel.innerHTML = '<option>Error al cargar empleados</option>';
+            return;
+          }
+          data.empleados.forEach(function (emp) {
+            const opt = document.createElement('option');
+            opt.value = emp.no_nomina;
+            opt.textContent = emp.nombre;
+            sel.appendChild(opt);
+          });
+        })
+        .catch(function (err) {
+          document.getElementById('empleado').innerHTML = '<option>Error de conexión</option>';
+        });
+    };
+
+    function registrar() {
+      const no_nomina = document.getElementById('empleado').value;
+      const motivo = document.getElementById('motivo').value.trim();
+      const resultado = document.getElementById('resultado');
+
+      if (!motivo) {
+        resultado.className = 'error';
+        resultado.textContent = 'Escribe un motivo antes de registrar.';
+        resultado.style.display = 'block';
+        return;
+      }
+
+      fetch(URL_APPS_SCRIPT + '?action=manual&no_nomina=' + encodeURIComponent(no_nomina) + '&motivo=' + encodeURIComponent(motivo))
+        .then(function (r) { return r.json(); })
+        .then(function (resp) {
+          resultado.className = resp.ok ? 'ok' : 'error';
+          resultado.textContent = resp.ok
+            ? (resp.tipo === 'entrada' ? 'Entrada registrada: ' : 'Salida registrada: ') + resp.hora
+            : resp.mensaje;
+          resultado.style.display = 'block';
+        })
+        .catch(function (err) {
+          resultado.className = 'error';
+          resultado.textContent = 'Error de conexión: ' + err;
+          resultado.style.display = 'block';
+        });
+    }
+  </script>
+</body>
+</html>

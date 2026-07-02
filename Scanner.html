@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registro de asistencia</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; text-align:center; margin:0; padding:0; background:#111; color:#fff; }
+    h2 { padding: 16px; font-size: 18px; }
+    #reader { width: 100%; max-width: 420px; margin: 0 auto; }
+    #overlay {
+      position:fixed; top:0; left:0; width:100%; height:100%;
+      display:none; align-items:center; justify-content:center;
+      flex-direction:column; text-align:center; padding: 24px; box-sizing:border-box;
+    }
+    #overlay.ok { background: rgba(20,120,60,0.96); }
+    #overlay.error { background: rgba(150,30,30,0.96); }
+    #overlay h1 { font-size: 26px; margin: 0 0 10px; }
+    #overlay p { font-size: 18px; margin:0; }
+  </style>
+</head>
+<body>
+  <h2>Registro de asistencia — escanea tu gafete</h2>
+  <div id="reader"></div>
+
+  <div id="overlay">
+    <h1 id="overlay-titulo"></h1>
+    <p id="overlay-detalle"></p>
+  </div>
+
+  <script>
+    // PENDIENTE: reemplaza con tu URL real de Apps Script, terminada en /exec
+    const URL_APPS_SCRIPT = 'https://script.google.com/macros/s/AKfycbxDRwNvcZl1qiVHQVjeqzfkmk20HNQbyTWhZKGoko_4lvFgrdjtjGXuJtF2PXQurrM/exec';
+
+    let procesando = false;
+
+    function mostrarOverlay(tipo, titulo, detalle) {
+      const overlay = document.getElementById('overlay');
+      overlay.className = tipo;
+      document.getElementById('overlay-titulo').textContent = titulo;
+      document.getElementById('overlay-detalle').textContent = detalle;
+      overlay.style.display = 'flex';
+      setTimeout(function () {
+        overlay.style.display = 'none';
+        procesando = false;
+      }, 2500);
+    }
+
+    function onScanSuccess(decodedText) {
+      if (procesando) return;
+      procesando = true;
+
+      fetch(URL_APPS_SCRIPT + '?action=escanear&no_nomina=' + encodeURIComponent(decodedText))
+        .then(function (r) { return r.json(); })
+        .then(function (resp) {
+          if (resp.ok) {
+            const etiqueta = resp.tipo === 'entrada' ? 'Entrada registrada' : 'Salida registrada';
+            mostrarOverlay('ok', etiqueta, resp.nombre + ' — ' + resp.hora);
+          } else {
+            mostrarOverlay('error', 'No se registró', resp.mensaje);
+          }
+        })
+        .catch(function (err) {
+          mostrarOverlay('error', 'Error de conexión', String(err));
+        });
+    }
+
+    const html5QrCode = new Html5Qrcode('reader');
+    html5QrCode.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: 220 },
+      onScanSuccess
+    ).catch(function (err) {
+      document.getElementById('reader').innerHTML =
+        '<p style="color:#f88; padding:16px;">No se pudo acceder a la cámara: ' + err + '</p>';
+    });
+  </script>
+</body>
+</html>
